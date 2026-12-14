@@ -76,9 +76,12 @@ function Move-ManagedFile($from,$to){
     [void][Directory]::CreateDirectory([Path]::GetDirectoryName($to))
     [File]::Move($from,$to)
 }
-function Invoke-Change($plan,[string]$kind,[string]$source,[string[]]$categories,[bool]$includeCache){
+function Invoke-Change($plan,[string]$kind,[string]$source,[string[]]$categories,[bool]$includeCache,[hashtable]$cleanup){
     Assert-Closed
-    if(!$plan.Count -and $kind -ne 'hard-reset'){Write-Info 'Nothing to change.';return}
+    $reset=$null -ne $cleanup
+    $dirCount=if($reset){$cleanup.dirs.Count}else{0}
+    $extraCount=if($reset){$cleanup.extra.Count}else{0}
+    if(!$plan.Count -and !$dirCount -and !$extraCount -and $kind -ne 'hard-reset'){Write-Info 'Nothing to change.';return}
     $word=switch($kind){'restore'{'RESTORE'} 'soft-reset'{'RESET'} 'hard-reset'{'HARD RESET'} default{throw 'Invalid operation.'}}
     if($kind -eq 'hard-reset'){
         Assert-LogoutAvailable
@@ -86,8 +89,11 @@ function Invoke-Change($plan,[string]$kind,[string]$source,[string[]]$categories
     }
     if($plan.Contains('Codex/config.toml')){Assert-Config "$($script:Roots.Codex)\config.toml"}
     Confirm-Word $word
-    $safety=New-CodexBackup "pre-$kind" -IncludeCache:$includeCache
-    $before=Test-Archive $safety
+    $localOnly=$reset -and !$plan.Count
+    if(!$localOnly){
+        $safety=New-CodexBackup "pre-$kind" -IncludeCache:$includeCache
+        $before=Test-Archive $safety
+    }
     $work=Join-Path (Split-Path -Parent $script:Roots.Codex) ('CodexRecovery-'+[guid]::NewGuid().ToString('N'))
     Open-PrivateFolder $work
     $stage="$work\incoming"
@@ -98,8 +104,22 @@ function Invoke-Change($plan,[string]$kind,[string]$source,[string[]]$categories
         if($restored.live){throw 'Live archives are inspection only.'}
         Assert-Config "$stage\Codex\config.toml"
     }
+    if($localOnly){$safety="$work\pre-$kind-plan.zip"}
     $journal="$work\plan.json"
-    [File]::WriteAllText($journal,(@{plan=$plan;safety=$safety;source=$source}|ConvertTo-Json -Depth 5))
+    [File]::WriteAllText($journal,(@{plan=$plan;safety=$safety;source=$source;cleanup=$cleanup}|ConvertTo-Json -Depth 6))
+    if($localOnly){
+        # No managed file is being changed. Keep this recovery receipt out of
+        # the restore catalog: Replace from an empty snapshot would be unsafe.
+        $zip=[IO.Compression.ZipFile]::Open($safety,'Create')
+        try {[void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$journal,'plan.json')}finally{$zip.Dispose()}
+        $zip=[IO.Compression.ZipFile]::OpenRead($safety)
+        try {
+            $stream=$zip.GetEntry('plan.json').Open()
+            try {$hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream))}finally{$stream.Dispose()}
+            if($hash -cne (Get-FileHash -LiteralPath $journal).Hash){throw 'Recovery receipt mismatch.'}
+        }finally{$zip.Dispose()}
+        Write-Info 'No managed files to move. Verified a local recovery receipt only.'
+    }
     Write-Host "Recovery folder: $work"
     $undo=[Collections.Generic.Stack[object]]::new()
     Assert-Closed
@@ -125,12 +145,29 @@ function Invoke-Change($plan,[string]$kind,[string]$source,[string[]]$categories
                 if((Get-FileHash -LiteralPath $path).Hash -cne $restored.files[$key].sha256){throw "Write mismatch $key"}
             }
         }
+        if($reset){
+            Assert-Closed
+            Move-ResetResidue $cleanup $work $undo
+            foreach($key in $plan.Keys){
+                if(Test-Path -LiteralPath (Get-LocalPath $key)){throw "Managed file reappeared: $key"}
+            }
+            foreach($entry in $cleanup.extra.Values){
+                if(Test-Path -LiteralPath $entry.path){throw 'Leftover file reappeared.'}
+            }
+            foreach($dir in $cleanup.dirs){
+                if(Test-Path -LiteralPath $dir){throw "Folder reappeared: $dir"}
+            }
+        }
         Assert-Closed
     }catch{
         $problem=$_
         while($undo.Count){
             $pair=$undo.Pop()
-            try {Move-ManagedFile $pair[0] $pair[1]}catch{Write-Warn2 "Rollback incomplete. Keep Codex closed. Inspect $work. $_"}
+            try {
+                Assert-PlainPath $pair[1]
+                if($pair.Count -eq 3){[IO.Directory]::Move($pair[0],$pair[1])}
+                else{Move-ManagedFile $pair[0] $pair[1]}
+            }catch{Write-Warn2 "Rollback incomplete. Keep Codex closed. Inspect $work. $_"}
         }
         throw $problem
     }
@@ -143,7 +180,8 @@ function Invoke-Change($plan,[string]$kind,[string]$source,[string[]]$categories
             throw $failure
         }
     }
-    Add-CodexEvent @{action=$kind;result='ok';backup=$safety;archive=$source;parts=$categories;changes=$plan.Count;recovery=$work}
+    Add-CodexEvent @{action=$kind;result='ok';backup=$safety;archive=$source;parts=$categories;changes=$plan.Count;leftovers=$extraCount;emptyFolders=$dirCount;recovery=$work}
+    if($reset){Write-Ok "Moved $($plan.Count) managed files, $extraCount leftover files and $dirCount empty folders. Codex may rebuild defaults when reopened."}
     Write-Ok "Completed $kind. Restart Codex Desktop and verify the account and settings."
 }
 function Invoke-Restore {

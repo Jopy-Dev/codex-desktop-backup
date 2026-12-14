@@ -1,6 +1,6 @@
 # Codex Desktop Backup Manager technical guide
 
-Start with the [quick start](../README.md). This reference covers version 2.3.0 for Windows.
+Start with the [quick start](../README.md). This reference covers version 2.4.0 for Windows.
 
 ## 1. Menu and command line
 
@@ -102,9 +102,19 @@ A settings-only archive restricts All to Instructions, Settings and Skills. Prot
 | Generated work, installed packages and browser profile | Keep | Keep |
 
 - Reset accepts KeepSessions or DropSessions and ClearCaches (alias PurgeRuntime). Caches are optional for soft reset and included in hard reset. Installed Windows packages, updater staging, bundled runtimes and browser profiles are outside the reset policy. Hard reset delegates sign-out to the packaged Codex CLI. Check the Desktop account separately. It does not revoke other devices or guarantee browser logout.
-- Every actual reset or restore needs typed confirmation and an offline safety ZIP. There is no Force or NoSafetyBackup override.
+- Every actual reset or restore needs typed confirmation. Managed file changes require a verified offline safety ZIP. There is no Force or NoSafetyBackup override.
 
 A reset displays affected categories and top-level paths. Check the shared skills before confirming. If account or provider overrides prevent changing config.toml, stop and review the configuration. Never bypass the block by copying a login file.
+
+### Leftover files and folders
+
+Soft and hard reset clean up eligible folders from the deepest level upward. This includes folders left empty by older versions. A folder containing a protected, excluded or retained item stays in place. Profile roots, built-in skills and bundled runtimes remain. Use `-DryRun` to list planned folder moves. A changed leftover or an unexpected file in a folder stops cleanup and triggers an attempt to reverse earlier moves.
+
+Recognized leftovers include temporary global-state snapshots, named settings backup files and cached starter-template `.npmrc` files limited to audit, funding and update-notifier switches. They move to `local-only` under the printed recovery folder, outside normal ZIPs. The manager saves empty directories as `empty-0`, `empty-1` and so on, in the order recorded under `cleanup.dirs` in `plan.json`.
+
+If no managed files need moving, the manager verifies a local ZIP containing only the recovery plan. It never offers that ZIP for Replace. Keep the recovery folder if you need the original leftovers. Restoring a normal ZIP recovers managed files only.
+
+The final check covers planned paths before reopening Codex. Default configuration and plugin metadata can reappear at startup. Soft reset leaves sign-in storage alone. Hard reset requests logout separately after cleanup succeeds.
 
 ## 7. Private GitHub storage
 

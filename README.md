@@ -29,7 +29,8 @@ Windows utility for local Codex user data, selective restore, soft and hard rese
 
 ## Safety and recovery
 
-- Every reset or restore requires a verified safety backup. To undo a reset, select **2**, choose Replace and pick the corresponding pre-reset ZIP.
+- Before moving managed files, the manager verifies a safety ZIP. To undo those changes, choose **2**, select Replace and pick the corresponding pre-reset ZIP.
+- Both resets move recognized leftovers and empty folders into private local recovery. If only cleanup remains, the manager saves a recovery plan instead of an empty backup. Codex can recreate default settings and plugin files when you reopen it.
 - Sign in directly on a new PC. The manager excludes known login stores. It cannot guarantee continued sign-in or detect every secret embedded in user files.
 - ZIPs are unencrypted and can contain conversations, code and personal files. Keep them private. Shared `.agents` files can affect other tools.
 

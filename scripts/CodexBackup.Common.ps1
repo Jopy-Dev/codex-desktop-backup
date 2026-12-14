@@ -12,7 +12,7 @@ using namespace System.Security.Cryptography
 using namespace System.Security.AccessControl
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
-$script:ToolVersion='2.3.0'
+$script:ToolVersion='2.4.0'
 $script:SettingsParts='Instructions','Settings','Skills'
 $script:SettingsFormat='codex-desktop-settings-v2'
 $script:ProjectRoot=Split-Path -Parent $PSScriptRoot
@@ -125,7 +125,7 @@ function Get-LocalPath([string]$key){
     if(!$path.StartsWith("$base\",[StringComparison]::OrdinalIgnoreCase)){throw 'Outside root.'}
     return $path
 }
-function Get-Inventory([bool]$full){
+function Get-Inventory([bool]$full,[hashtable]$resetScan){
     $map=@{}
     foreach($root in $script:Roots.Keys){
         $base=$script:Roots[$root]
@@ -140,9 +140,18 @@ function Get-Inventory([bool]$full){
                 $probe=if($isDir){"$key/__file"}else{$key}
                 $part=Get-Part $probe
                 if($isDir -and $key -in 'Codex/plugins/cache/openai-primary-runtime','Codex/plugins/cache/openai-bundled'){continue}
+                if($null -ne $resetScan -and !$part -and !$isDir -and !($item.Attributes -band 1024)){
+                    if(Test-ResetResidue $key $item.FullName){$resetScan.extra.Add($key,$item)}
+                }
                 if(!$part -or ($part -eq 'Cache' -and !$full)){continue}
                 if($item.Attributes -band 1024){throw "Linked item in managed scope: $key"}
-                if($isDir){$stack.Push($item.FullName);continue}
+                if($isDir){
+                    if($null -ne $resetScan -and $part -ne 'Other' -and !($resetScan.keep -and $part -eq 'Sessions')){
+                        $resetScan.dirs.Add($key,$item.FullName)
+                    }
+                    $stack.Push($item.FullName)
+                    continue
+                }
                 if((Get-LocalPath $key) -cne $item.FullName){throw "Path mismatch $key"}
                 $map.Add($key,$item)
             }
