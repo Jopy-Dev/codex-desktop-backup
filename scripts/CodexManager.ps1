@@ -29,7 +29,7 @@ function Show-Status {
     $latestEvent=Get-CodexEvent | Select-Object -Last 1
     $archives=@(Get-BackupFile)
     $legacy=@(Get-ChildItem -LiteralPath $script:BackupDir -File -Filter '*-*.zip' -ErrorAction SilentlyContinue | Where-Object {$_.Name -match '^\d{8}-'}).Count
-    if($legacy){Write-Host "Legacy ZIPs: $legacy (local only, use -Action Legacy)"}
+    if($legacy){Write-Host "Legacy ZIPs: $legacy (unsupported, keep private)"}
     $last=if($latestEvent){"$($latestEvent.action) $($latestEvent.result) | $($latestEvent.time)"}else{'none'}
     $recent=if($archives.Count){"$($archives[0].Name) ($(Format-Size $archives[0].Length))"}else{'none'}
     Write-Host "`nCodex Desktop Backup Manager $script:ToolVersion" -ForegroundColor Cyan
@@ -108,7 +108,7 @@ function Invoke-Action([string]$operation){
         Verify {
             $file=Select-Archive $BackupFile -Newest:$Latest -LocalOnly:$NoOnline
             $record=Test-Archive $file
-            Write-Ok "Verified $($record.files.Count) files. Live: $($record.live). Skipped: $($record.skipped.Count)."
+            Write-Ok "Verified $($record.files.Count) files. Live: $($record.live). Skipped: $($record.skipped.Count). Protected groups: $($record.withheld.Count)."
         }
         Extract {
             $file=Select-Archive $BackupFile -Newest:$Latest -LocalOnly:$NoOnline
@@ -137,8 +137,7 @@ function Start-Manager {
         foreach($p in $Parts){if($p -ne 'All' -and $p -notin $script:PartsList){throw "Unknown part $p"}}
     }
     if($Action -eq 'Legacy'){
-        & "$PSHOME\pwsh.exe" -NoProfile -File "$script:ProjectRoot\CodexBackup.ps1" | Out-Host
-        return $LASTEXITCODE
+        throw 'Raw legacy archives disabled. Use Backup or Restore in this manager.'
     }
     $menu=@{'1'='Backup';'2'='Restore';'3'='SoftReset';'4'='HardReset';'5'='Upload';'6'='OnlineSetup';'7'='Verify';'8'='History';'9'='Extract'}
     $lock=$null

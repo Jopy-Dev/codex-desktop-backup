@@ -16,7 +16,7 @@ See [AGENTS.md](AGENTS.md) for instructions for AI coding assistants.
 
 Open [START-HERE.txt](START-HERE.txt) before closing Codex. Launch Codex-Backup-Manager.cmd or Codex.cmd. The launcher uses the standalone PowerShell 7 installation under Program Files. Use a trusted local NTFS folder and your usual Windows account. Extract a distribution ZIP before use.
 
-**Menu change** — 2 restores, 3 resets settings, 4 resets and requests sign-out. The older tool is available through the Legacy action only. Its archives can include account data. Keep them separate from the v2 release workflow.
+**Menu change** — 2 restores, 3 resets settings, 4 resets and requests sign-out. Legacy raw backups are disabled because they can contain sign-in data.
 
 | Menu | Action | Behavior |
 |---|---|---|
@@ -71,11 +71,19 @@ Both resets keep generated work. Keeping sessions also preserves the global stat
 
 ## Safety and recovery
 
+### Account privacy in 2.2.0
+
+Sign in directly through Codex on each new PC. Restore leaves the destination account alone. Backup never queries the OS credential store. Known auth files, browser storage, browser caches and cookies are excluded, including in Full and automatic safety copies. Legacy raw profile backup and restore are disabled.
+
+The manager scans for recognizable login material before writing entries, then checks archives before upload, extraction and restore. A match excludes that file and related SQLite sidecars. Reset and Replace preserve these groups. Filtered archives require 2.2.0 or newer. Warnings identify counts, not credential values. A successful backup can therefore omit conversations, databases or settings.
+
+Detection is heuristic. Arbitrary pasted secrets, encoded data and nested archives can escape detection. Do not share a ZIP or use it as a way to grant access to Codex. Older copies of the utility and earlier archives are unchanged.
+
 - An archive contains _manifest.json and relative file paths. ZIP verification checks the recorded bytes. It cannot establish who created an archive. Restore only trusted archives. Configuration, hooks and skills may run code when Codex starts.
 - Keep Backups private. New archives and recovery directories are restricted to the current user. ZIPs are unencrypted. Settings, databases, attachments, logs and conversations can contain private data or embedded secrets despite file exclusions. Review before sharing. Never commit backups or cloud.json.
 - A process check and source inventory comparison protect offline backups. No atomic filesystem snapshot is taken. Keep Codex and other writers closed. A partial ZIP is unfinished. Leave free space for the uncompressed source plus 512 MiB on the backup drive and the extracted selection on the profile drive.
 - Changes move original files into %USERPROFILE%\CodexRecovery-<id>\original. The utility records plan.json and attempts reverse moves after a file operation failure. After interruption, keep Codex closed and inspect the recovery directory and corresponding pre-operation ZIP. Use Restore with that ZIP for managed data. A hard logout cannot be undone from a backup. Recovery folders remain until manually reviewed and removed.
-- Existing legacy ZIPs use [LEGACY.txt](LEGACY.txt). The old manager has different menu numbers. Only v2 archives are listed for cloud upload.
+- See [LEGACY.txt](LEGACY.txt) for older raw archives. Keep them offline and private.
 
 ## Optional online storage
 

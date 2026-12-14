@@ -1,4 +1,4 @@
-Codex Desktop Backup Manager 2.1.0 for Windows
+Codex Desktop Backup Manager 2.2.0 for Windows
 
 Menu changed. Restore is now 2. Option 4 is HARD RESET and signs out.
 
@@ -24,6 +24,6 @@ ZIP. Pick categories or All. Review the plan and type RESTORE. Restart Codex.
 If an operation was interrupted, inspect the printed CodexRecovery-* folder
 and plan.json before making further changes. See README.md.
 
-Previous ZIPs use a different format. Run .\Codex-Backup-Manager.cmd -Action Legacy
-and follow LEGACY.txt only inside the older menu. Never upload legacy ZIPs.
+Sign in directly on a new PC. Protected file groups stay on the source PC.
+Legacy raw backup and restore are disabled. Never upload old profile ZIPs.
 All ZIPs and recovery copies are private and unencrypted.

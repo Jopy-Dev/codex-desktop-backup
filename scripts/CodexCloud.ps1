@@ -179,6 +179,7 @@ function Save-CloudBackup([string]$Tag) {
     if (!$b.Sha256 -or $Tag -cnotmatch $script:TagPattern -or $b.Parts -lt 1 -or $b.Parts -gt 999) { throw "Missing checksum or unsupported release." }
     $dest = Join-Path $script:BackupDir $b.Name
     if (Test-Path -LiteralPath $dest) {
+        $null=Test-Archive $dest
         if (-not $b.Sha256 -or (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash -eq $b.Sha256) { Write-Ok "$($b.Name) is already on this PC."; return $dest }
         throw "$($b.Name) on this PC differs from the online copy. Rename or delete the local file first."
     }

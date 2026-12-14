@@ -35,6 +35,7 @@ function Invoke-Reset([bool]$hard){
     $cache=$hard -or $ClearCaches
     if(!$cache -and !$DryRun){$cache=(Read-Host 'Also clear managed caches and logs? [y/N]') -in 'y','yes'}
     $items=Get-Inventory $cache
+    Protect-Inventory $items @{}
     $plan=@{}
     foreach($key in $items.Keys){
         $part=Get-Part $key

@@ -158,12 +158,18 @@ function Invoke-Restore {
         Write-Info 'Settings archive. Only instructions, settings and skills are in scope.'
     }
     $current=Get-Inventory $m.full
+    $protected=@{}
+    Protect-Inventory $current $protected
+    foreach($group in $m.withheld.Keys){$protected[$group]=$true}
+    if($m.withheld.Count){Write-Warn2 "The backup omitted $($m.withheld.Count) groups. Replace will leave them untouched."}
     $plan=@{}
     foreach($key in $m.files.Keys){
+        if($protected.Contains((Get-FileGroup $key))){continue}
         if('All' -in $selected -or (Get-Category $key) -in $selected){$plan[$key]='write'}
     }
     if($Mode -eq 'Replace'){
         foreach($key in $current.Keys){
+            if($protected.Contains((Get-FileGroup $key))){continue}
             if(!$plan.Contains($key) -and ('All' -in $selected -or (Get-Category $key) -in $selected)){$plan[$key]='remove'}
         }
     }else{

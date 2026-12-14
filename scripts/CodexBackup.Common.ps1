@@ -12,7 +12,7 @@ using namespace System.Security.Cryptography
 using namespace System.Security.AccessControl
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
-$script:ToolVersion='2.1.0'
+$script:ToolVersion='2.2.0'
 $script:SettingsParts='Instructions','Settings','Skills'
 $script:SettingsFormat='codex-desktop-settings-v2'
 $script:ProjectRoot=Split-Path -Parent $PSScriptRoot
@@ -101,6 +101,8 @@ function Confirm-Word($word){
 # One allowlist is used for scanning, archive validation, restore and reset.
 # Unknown folders and browser/account stores are outside management.
 function Get-Part([string]$key){
+    if($key -match '(^|/)(\.?(auth|credentials?|oauth|tokens?|secrets?|sessions?[-_]tokens?|access[-_]tokens?|refresh[-_]tokens?|id[-_]tokens?)([._~-](?![^/]*\.(md|js|mjs|ts|py)$|md$|js$|mjs$|ts$|py$)[^/]*)?|cookies[^/]*|login data[^/]*|web data[^/]*|local state[^/]*|cap_sid|installation_id|\.codex|Network|Partitions|IndexedDB|Local Storage|Session Storage|Service Worker|\.sandbox-secrets)(/|$)'){return}
+    if($key -match '^Desktop/(Cache|GPUCache|Code Cache|DawnGraphiteCache|DawnWebGPUCache|Crashpad)/'){return}
     if($key -match '(^|/)(\.?credentials(\..*)?|auth\.json.*|cookies(-journal)?|Local State|\.env(\..*)?|[^/]*\.(key|pfx|pem)|\.git|\.sandbox-secrets|\.ssh|\.npmrc|\.netrc)(/|$)'){return}
     switch -Regex ($key){
         '^Codex/AGENTS(\.override)?\.md(\.bak)?$' {return 'Instructions'}
@@ -111,7 +113,7 @@ function Get-Part([string]$key){
         '^Codex/(sessions/|archived_sessions/|attachments/|memories(_v2)?/|sqlite/|history\.jsonl$|session_index\.jsonl$|external_agent_session_imports\.json$|(?:thread_history|state|turn_metadata|memories(?:_v2)?|queue|goals)_\d+\.sqlite(?:-wal|-shm)?$)' {return 'Sessions'}
         '^Codex/(\.codex-global-state\.json(\.bak)?|\.codex-global-state\.sqlite(-wal|-shm)?|pets/.+)$|^Desktop/(Preferences|browser-sidebar-local-servers\.json)$|^Overlay/state/' {return 'Desktop'}
         '^Codex/(generated_images|visualizations|dictation-history|ambient-suggestions)/|^Codex/transcription-history\.jsonl$' {return 'Other'}
-        '^Codex/(cache/|log/|logs_\d+\.sqlite(-wal|-shm)?$|sandbox\.log$|models_cache\.json$)|^Desktop/(GPUCache|Cache|Code Cache|DawnGraphiteCache|DawnWebGPUCache|Crashpad)/|^Logs/' {return 'Cache'}
+        '^Codex/(cache/|log/|logs_\d+\.sqlite(-wal|-shm)?$|sandbox\.log$|models_cache\.json$)|^Logs/' {return 'Cache'}
     }
 }
 function Get-LocalPath([string]$key){

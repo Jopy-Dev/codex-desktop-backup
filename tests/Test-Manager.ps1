@@ -43,7 +43,9 @@ $managed='Codex/AGENTS.md','Codex/config.toml','Codex/hooks.json','Codex/hooks/r
     'Codex/state_5.sqlite','Codex/state_5.sqlite-wal','Codex/.codex-global-state.json','Codex/generated_images/sample.png',
     'Desktop/Preferences','Agents/skills/shared/instructions.txt','Overlay/state/test'
 $excluded='Codex/auth.json','Codex/.credentials.json','Codex/skills/.system/base','Codex/browser/data','Codex/.sandbox-secrets/x',
-    'Desktop/Network/Cookies','Desktop/Local State','Codex/skills/x/.env','Codex/unknown.txt'
+    'Desktop/Network/Cookies','Desktop/Local State','Codex/skills/x/.env','Codex/unknown.txt',
+    'Codex/skills/x/Auth.JSON.bak','Codex/attachments/demo/.credentials.json','Codex/plugins/demo/Login Data',
+    'Codex/cache/Network/secret','Codex/log/refresh_token','Codex/skills/x/.codex/auth.json'
 foreach($key in $managed+$excluded+@('Desktop/Cache/data','Logs/a.log')){W $key}
 Check ((Get-Inventory $false).Count -eq $managed.Count) 'default scope'
 Open-PrivateFolder $script:BackupDir
@@ -52,7 +54,7 @@ $m=Test-Archive $original
 Check ($m.files.Count -eq $managed.Count) 'archive manifest'
 foreach($key in $excluded){Check (!$m.files.Contains($key)) "excluded $key"}
 $fullPath=New-CodexBackup 'full' -IncludeCache
-Check ((Test-Archive $fullPath).files.Count -eq $managed.Count+2) 'full archive'
+Check ((Test-Archive $fullPath).files.Count -eq $managed.Count+1) 'full archive excludes browser cache'
 $script:running=$true
 Reject {New-CodexBackup} 'Quit Codex'
 $settingsZip=New-CodexBackup 'settings' -PreferencesOnly
@@ -103,7 +105,7 @@ $KeepSessions=$false
 $DropSessions=$true
 $script:answer='HARD RESET'
 Invoke-Reset $true
-Check ($script:signedOut -and (V 'Desktop/Cache/data') -eq 'absent' -and (V 'Codex/memories/MEMORY.md') -eq 'absent') 'hard reset, simulated logout'
+Check ($script:signedOut -and (V 'Logs/a.log') -eq 'absent' -and (V 'Desktop/Cache/data') -eq 'initial' -and (V 'Codex/memories/MEMORY.md') -eq 'absent') 'hard reset, simulated logout'
 Check ((V 'Codex/generated_images/sample.png') -eq 'initial') 'generated work preserved'
 $script:answer='RESTORE'
 Invoke-Restore
@@ -156,6 +158,39 @@ try {Reject {Start-Manager} 'utility.lock'}finally{$lockFile.Dispose()}
 $script:answer='cancel'
 Reject {Invoke-Retention 1} 'Cancelled'
 $script:answer='PRUNE'
+$synthetic='{"access_token":"' + ('Z' * 32) + '"}'
+$unsafe="$base\codex-backup_20000101-010101_unsafe.zip"
+$unsafeZip=[IO.Compression.ZipFile]::Open($unsafe,'Create')
+try {
+    $bytes=[Text.Encoding]::UTF8.GetBytes($synthetic)
+    $record=@{size=$bytes.Length;sha256=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))}
+    $unsafeManifest=@{format='codex-desktop-backup-v2';full=$false;live=$false;files=@{'Codex/config.toml'=$record}}
+    $out=$unsafeZip.CreateEntry('Codex/config.toml').Open()
+    try {$out.Write($bytes,0,$bytes.Length)}finally{$out.Dispose()}
+    $writer=[IO.StreamWriter]::new($unsafeZip.CreateEntry('_manifest.json').Open())
+    try {$writer.Write(($unsafeManifest | ConvertTo-Json -Depth 5))}finally{$writer.Dispose()}
+}finally{$unsafeZip.Dispose()}
+Reject {Test-Archive $unsafe "$base\unsafe-output"} 'Possible sign-in'
+Check (!(Test-Path "$base\unsafe-output")) 'no extraction before content validation'
+W 'Codex/state_5.sqlite-wal' ((' ' * 65530)+$synthetic)
+W 'Codex/config.toml' ('OPENAI_API_KEY = "'+('X'*40)+'"')
+$safe=New-CodexBackup 'filtered' -IncludeCache
+$verified=Test-Archive $safe
+Check ($verified.withheld.Count -eq 2 -and !$verified.files.Contains('Codex/config.toml') -and !$verified.files.Contains('Codex/state_5.sqlite') -and !$verified.files.Contains('Codex/state_5.sqlite-wal')) 'content filter protects settings and complete database group'
+$partialSettings=New-CodexBackup 'filtered-settings' -PreferencesOnly
+Check ((Test-Archive $partialSettings).format -eq $script:SettingsFormat) 'filtered settings remain scoped'
+$script:answer='RESTORE'
+$Parts=@('All')
+$BackupFile=$original
+Invoke-Restore
+Check ((V 'Codex/config.toml') -match 'OPENAI_API_KEY' -and (V 'Codex/auth.json') -eq 'current') 'restore leaves local login and sensitive mixed files untouched'
+W 'Codex/config.toml' 'clean target'
+$BackupFile=$safe
+Invoke-Restore
+Check ((V 'Codex/config.toml') -eq 'clean target') 'replace protects files omitted on source PC'
+$legacy=Join-Path $PSScriptRoot '..\Settings.ps1'
+Reject {& $legacy} 'disabled'
+$script:answer='PRUNE'
 $script:CloudPartSize=512
 $script:repoPrivate=$false
 $script:online=@{}
@@ -191,6 +226,7 @@ function Invoke-Gh([string[]]$GhArgs){
 }
 Reject {Publish-CloudBackup $original} 'not private'
 $script:repoPrivate=$true
+Reject {Publish-CloudBackup $unsafe} 'Possible sign-in'
 Reject {Publish-CloudBackup $live} 'Live snapshots'
 foreach($path in $original,$fullPath){
     $digest=(Get-FileHash $path).Hash
