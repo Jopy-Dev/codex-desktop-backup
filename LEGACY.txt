@@ -1,0 +1,56 @@
+Codex Desktop backup and settings reset
+Windows account used for the backup | PowerShell 7.5.5 | verified 2026-12
+
+First reset
+1. Save your work. Leave this file open in Notepad. Quit Codex Desktop
+   completely and close Codex CLI and IDE agents. Do not sign out.
+2. Run .\Codex-Backup-Manager.cmd -Action Legacy as your usual Windows user.
+3. Choose 3. Check the displayed paths and type RESET to confirm.
+   This first verifies or saves the installed package files, then creates
+   a new Offline ZIP and checks the archived settings against disk.
+   Keep Codex closed. Do not interrupt the utility or start other agents.
+4. Wait for "Settings operation complete". If there is an error, stop and
+   read it. Never use Windows Reset, clear app data, or delete .codex.
+   If interrupted during moves, inspect the printed CodexSettingsRollback
+   directory and the last Offline ZIP before launching Codex again.
+5. Reopen Codex Desktop. Check the account, start a fresh chat and review
+   Settings. Custom skills and global instructions should no longer load.
+   Local project instructions, chats, memories, built-in skills, plugins
+   on disk and some app preferences can remain. Existing chats can still
+   contain earlier instructions. If asked to sign in, stop. Do not copy
+   tokens or browser data from any ZIP.
+
+History
+1 saves all enumerated local data and archives the installed package versions.
+2 lists history and verifies the selected ZIP and its SHA-256 sidecar.
+3 resets custom global settings following an automatic offline backup.
+4 restores the selected Settings or Offline ZIP's custom settings only.
+  Quit Codex, choose the pre-reset archive, then type RESTORE. A new
+  offline backup is required before replacement. Restart Codex afterward.
+5 extracts Offline or Packages data separately for review. Does not
+  reinstall Windows packages or replace the active profile.
+6 saves global settings only. Use 1 for a full offline backup.
+
+Scope and limitations
+The data roots are .codex, .agents, Documents\Codex, LocalAppData OpenAI\Codex,
+CodexContextOverlay and Codex Windows package data including runtime folders.
+The manifest records the actual source paths, hashes and link targets.
+ZIP preserves file contents, not NTFS metadata, permissions, alternate streams,
+or working junctions. Links are recorded without following them. The tool
+does not cover separate project folders, cloud state or Windows credential
+stores. Settings reset affects all tools using these global Codex settings.
+The utility leaves account storage alone. Session validity is controlled by
+the service. Continued sign-in cannot be guaranteed.
+
+Keep Backups private. These ZIPs are NOT encrypted and may contain credentials,
+personal files, configuration secrets and conversations. Never share, sync,
+or commit them. Use only your own trusted backups. Hashes detect corruption,
+not malicious changes to both ZIP and sidecar. Keep the two files together.
+Every backup uses a new filename. Check available disk space before use.
+A .partial file is unfinished. Incomplete and Live ZIPs are diagnostic only.
+Original settings remain in a private CodexSettingsRollback-* folder in your
+Windows home after each settings change. No automatic pruning.
+
+Reference information checked 2026-12
+https://developers.openai.com/codex/auth
+https://developers.openai.com/codex/config-basic
