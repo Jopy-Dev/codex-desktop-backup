@@ -12,7 +12,7 @@ using namespace System.Security.Cryptography
 using namespace System.Security.AccessControl
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
-$script:ToolVersion='2.2.0'
+$script:ToolVersion='2.3.0'
 $script:SettingsParts='Instructions','Settings','Skills'
 $script:SettingsFormat='codex-desktop-settings-v2'
 $script:ProjectRoot=Split-Path -Parent $PSScriptRoot

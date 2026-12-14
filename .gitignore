@@ -1,4 +1,5 @@
 /Backups/
+/tests/
 /Fixture-*/
 *.zip
 *.partial

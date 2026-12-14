@@ -1,4 +1,0 @@
-Legacy raw profile backups are retired. They can contain reusable login data.
-Do not upload or extract them into a Codex profile. Old copies of the tool
-can still create these archives. Use the current Codex-Backup-Manager.cmd.
-Sign in directly through Codex on each new PC.

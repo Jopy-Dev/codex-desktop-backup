@@ -13,4 +13,4 @@ Creator: [Mark Jommer](https://portfolio.jopy.dev) · [Original repository](http
 ## Data and validation
 
 - Keep user archives, configuration, credentials, history and recovery folders outside public source control. Use private GitHub Releases only for approved backup transfers.
-- Preserve archive scope and typed confirmations. Run tests/Test-Manager.ps1 against synthetic profiles. Never reset a live profile as a test.
+- Preserve archive scope and typed confirmations. When the local-only test suite is available, run tests/Test-Manager.ps1 against synthetic profiles. Never reset a live profile as a test.

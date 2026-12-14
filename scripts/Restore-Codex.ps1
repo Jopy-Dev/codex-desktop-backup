@@ -35,7 +35,7 @@ function Select-Archive([string]$requested,[switch]$Newest,[switch]$LocalOnly){
         } catch {Write-Warn2 'Online list unavailable.'}
     }
     $names=@($catalog.Keys|Sort-Object -Descending)
-    if(!$names.Count){throw 'No v2 archives found. Earlier archives use the separate legacy utility.'}
+    if(!$names.Count){throw 'No supported backups found. Choose Backup to create one. Raw legacy archives are unsupported.'}
     $number=1
     if(!$Newest){
         for($i=0;$i -lt $names.Count;$i++){Write-Host "[$($i+1)] $($names[$i])  $($catalog[$names[$i]])"}

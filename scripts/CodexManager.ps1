@@ -6,9 +6,18 @@
 # SPDX-License-Identifier: Apache-2.0
 # Modified 2026-12 for Codex Desktop. Different paths, archive policy and workflow.
 #Requires -Version 7.5
+<#
+.SYNOPSIS
+    Manage Codex Desktop backups on Windows.
+.DESCRIPTION
+    Run Codex-Backup-Manager.cmd for the menu. Use -NoOnline to skip GitHub.
+    See docs/DETAILS.md for all options, archive exclusions and recovery.
+.EXAMPLE
+    .\Codex-Backup-Manager.cmd -Action SoftReset -KeepSessions -DryRun
+#>
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu','Status','Backup','Restore','SoftReset','HardReset','Upload','OnlineSetup','List','Verify','Extract','History','Legacy')]
+    [ValidateSet('Menu','Status','Backup','Restore','SoftReset','HardReset','Upload','OnlineSetup','List','Verify','Extract','History')]
     [string]$Action='Menu',
     [string]$Label='manual',[switch]$Full,[switch]$AllowRunning,[switch]$SettingsOnly,[ValidateRange(0,10000)][int]$Keep=0,
     [switch]$Upload,[string]$BackupFile,[switch]$Latest,[switch]$NoOnline,
@@ -136,10 +145,7 @@ function Start-Manager {
         $Parts=@($Parts -split ',' | ForEach-Object {$_.Trim()})
         foreach($p in $Parts){if($p -ne 'All' -and $p -notin $script:PartsList){throw "Unknown part $p"}}
     }
-    if($Action -eq 'Legacy'){
-        throw 'Raw legacy archives disabled. Use Backup or Restore in this manager.'
-    }
-    $menu=@{'1'='Backup';'2'='Restore';'3'='SoftReset';'4'='HardReset';'5'='Upload';'6'='OnlineSetup';'7'='Verify';'8'='History';'9'='Extract'}
+    $menu=@{'1'='Backup';'2'='Restore';'3'='SoftReset';'4'='HardReset';'5'='Upload';'6'='OnlineSetup'}
     $lock=$null
     if(!$DryRun -and $Action -notin 'Status','History','List'){
         Open-PrivateFolder $script:BackupDir
@@ -153,9 +159,9 @@ function Start-Manager {
             if($Action -eq 'Menu'){
                 Show-Status
                 Write-Host @'
-[1] Backup    [2] Restore       [3] Soft Reset   [4] Hard Reset
-[5] Upload    [6] Online setup  [7] Verify       [8] History
-[9] Extract   [Q] Quit
+------------------------------------------------------------
+[1] Backup       [2] Restore      [3] Soft Reset   [4] Hard Reset
+[5] Upload       [6] Online setup [Q] Quit
 '@
                 $key=Read-Host 'Choose'
                 if(!$key -or $key -eq 'Q'){break}
